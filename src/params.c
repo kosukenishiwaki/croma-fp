@@ -76,6 +76,13 @@ double psi = 0.5;       //  MFP parameter //
 double mach_limit = 0.5;       // cap for turb Mach number //
 double eta_dpp_cap = 0.0;      // cap for epsilon_CR/(Q_turb*t_acc); <=0 disables //
 double t_acc_direct_gyr = 0.0;
+/* Electron bremsstrahlung loss (Blumenthal & Gould 1970, b_Brems_BG70) in
+ * the FP loss term; 0 keeps the legacy loss set (Coulomb, synchrotron, IC,
+ * adiabatic).  The electron density n_gas the losses use is split into
+ * n_H = n_gas/(1+2y), n_He = y n_H with y = brems_helium_ratio (n_He/n_H);
+ * y = 0 is pure hydrogen. */
+int cre_brems_loss = 0;
+double brems_helium_ratio = 0.0;
 double t_off_gyr = 0.0;
 double t_acc_off_gyr = 3.0;
 double f_eddy = 2.0;             // (optional) 0: no limits,  >0: limiting to f_eddy*t_eddy  //

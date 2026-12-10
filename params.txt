@@ -53,6 +53,10 @@ reacc_window_mode = 1
 mach_limit = 0.5
 psi = 0.5
 eta_dpp_cap = 0.1
+# electron bremsstrahlung loss (Blumenthal & Gould 1970): 0 = off, 1 = on;
+# n_gas is split with brems_helium_ratio = n_He/n_H (0 = pure hydrogen)
+cre_brems_loss = 0
+brems_helium_ratio = 0.0
 
 ######## Magnetic field ########
 bfield_mode = max

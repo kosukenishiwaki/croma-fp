@@ -71,6 +71,20 @@ __device__ double device_b_Coulomb_e(double nicm, double pe)
     return A * nicm * (1.0 + std::log(pe / nicm) / 74.8) / (kMe * kGeV) * kC * kGyr / beta2;
 }
 
+/* b_Brems_BG70 (FP_Coef.c) */
+__device__ double device_b_brems_bg70(double n_p, double n_he, double pe)
+{
+    const double alpha_fine = 7.2973525693e-3;
+    const double r0 = 2.8179403262e-13;
+    const double n_eff = n_p + 3.0 * n_he;
+    if (pe <= 0.0 || n_eff <= 0.0) return 0.0;
+    const double gamma2 = 1.0 + pe * pe;
+    const double gamma = std::sqrt(gamma2);
+    const double loss_rate = 8.0 * alpha_fine * kC * r0 * r0 * n_eff *
+                             (std::log(2.0 * gamma) + 1.0 / 3.0);
+    return loss_rate * gamma2 / pe * kGyr;
+}
+
 __device__ double device_adiabatic_divv(double divv, double p)
 {
     return (1.0 / 3.0) * divv * p;
@@ -397,6 +411,8 @@ __global__ void prepare_losses_kernel(int ncell,
                                       double cre_pp1,
                                       double cre_pm1_p2,
                                       double cre_pp1_p2,
+                                      int cre_brems_loss,
+                                      double brems_helium_ratio,
                                       double *crp_radp_batch,
                                       double *crp_tloss_batch,
                                       double *cre_radp_batch,
@@ -419,6 +435,8 @@ __global__ void prepare_losses_kernel(int ncell,
     const double b_ratio = b_mu / 3.2;
     const double synch_coeff = 4.8e-4 * b_ratio * b_ratio * 9.11e-28 * 3.0e10 * kGyr;
     const double coulomb_e_coeff = 3.05e-29 * n_gas[icell] * kC * kGyr / (kMe * kGeV);
+    const double n_h = n_gas[icell] / (1.0 + 2.0 * brems_helium_ratio);
+    const double n_he = brems_helium_ratio * n_h;
 
     for (int j = 0; j < np; j++) {
         const size_t off = (size_t)j * (size_t)ncell + (size_t)icell;
@@ -437,6 +455,8 @@ __global__ void prepare_losses_kernel(int ncell,
             coulomb_e_coeff * (1.0 + std::log(cre_p[j] / n_gas[icell]) / 74.8) / beta2;
         cre_radp_batch[off] = synch_coeff * cre_p2[j] + rad_ic_batch[off] +
                               coulomb + adiabatic_prefactor * cre_p[j];
+        if (cre_brems_loss)
+            cre_radp_batch[off] += device_b_brems_bg70(n_h, n_he, cre_p[j]);
         cre_tloss_batch[off] = 1.0e100;
     }
 
@@ -451,6 +471,10 @@ __global__ void prepare_losses_kernel(int ncell,
             coulomb_e_coeff * (1.0 + std::log(cre_pp1 / n_gas[icell]) / 74.8) / beta2_p1;
         cre_radpm1[icell] = synch_coeff * cre_pm1_p2 + rad_ic_m1[icell] + coulomb_m1;
         cre_radpp1[icell] = synch_coeff * cre_pp1_p2 + rad_ic_p1[icell] + coulomb_p1;
+        if (cre_brems_loss) {
+            cre_radpm1[icell] += device_b_brems_bg70(n_h, n_he, cre_pm1);
+            cre_radpp1[icell] += device_b_brems_bg70(n_h, n_he, cre_pp1);
+        }
     }
 }
 
@@ -737,6 +761,7 @@ int fp_cuda_prepare_coeff_terms(const FpCudaCoeffPrepareInput *in,
         in->d_cre_p, in->d_cre_p2,
         in->crp_pm1, in->crp_pp1, in->cre_pm1, in->cre_pp1,
         in->cre_pm1_p2, in->cre_pp1_p2,
+        in->cre_brems_loss, in->brems_helium_ratio,
         in->d_crp_radp, in->d_crp_tloss,
         in->d_cre_radp, in->d_cre_tloss,
         in->d_crp_radpm1, in->d_crp_radpp1,

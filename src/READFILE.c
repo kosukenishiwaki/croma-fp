@@ -11,6 +11,7 @@
 #include<stdlib.h>
 #include<mpi.h>
 #include<string.h>
+#include<math.h>
 #include"COSFUNC.h"
 #include"params.h"
 #include"DSA_MODELS.h"
@@ -266,6 +267,19 @@ static int finalize_ttd_tacc_model_config(void)
     return normalize_ttd_tacc_model_config();
 }
 
+static int finalize_brems_loss_config(void)
+{
+    if (cre_brems_loss != 0 && cre_brems_loss != 1) {
+        fprintf(stderr, "cre_brems_loss must be 0 or 1\n");
+        return FAIL;
+    }
+    if (!isfinite(brems_helium_ratio) || brems_helium_ratio < 0.0) {
+        fprintf(stderr, "brems_helium_ratio (n_He/n_H) must be finite and >= 0\n");
+        return FAIL;
+    }
+    return SUCCESS;
+}
+
 static int finalize_seed_cr_species_config(int legacy_param_seen)
 {
     if (seed_cr_species_spec[0] == '\0') {
@@ -508,6 +522,8 @@ int read_param_file(int rank, const char *filename) {
         ret += sscanf(line, "eta_Dpp_cap = %lf", &eta_dpp_cap);
         ret += sscanf(line, "eta_cap = %lf", &eta_dpp_cap);
         ret += sscanf(line, "t_acc_direct_gyr = %lf", &t_acc_direct_gyr);
+        ret += sscanf(line, "cre_brems_loss = %d", &cre_brems_loss);
+        ret += sscanf(line, "brems_helium_ratio = %lf", &brems_helium_ratio);
         ret += sscanf(line, "t_off_gyr = %lf", &t_off_gyr);
         ret += sscanf(line, "t_acc_off_gyr = %lf", &t_acc_off_gyr);
         ret += sscanf(line, "tracer_nsub_safety = %lf", &tracer_nsub_safety);
@@ -638,6 +654,9 @@ int read_param_file(int rank, const char *filename) {
             return FAIL;
         }
         if (finalize_ttd_tacc_model_config() != SUCCESS) {
+            return FAIL;
+        }
+        if (finalize_brems_loss_config() != SUCCESS) {
             return FAIL;
         }
         if (finalize_seed_cr_species_config(legacy_seed_cr_species_param_seen) != SUCCESS) {
@@ -851,6 +870,8 @@ int read_param_file(int rank, const char *filename) {
     MPI_Bcast(&ttd_tacc_model, 1, MPI_INT, 0, MPI_COMM_WORLD);
     MPI_Bcast(&eta_dpp_cap, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&t_acc_direct_gyr, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+    MPI_Bcast(&cre_brems_loss, 1, MPI_INT, 0, MPI_COMM_WORLD);
+    MPI_Bcast(&brems_helium_ratio, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&t_off_gyr, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&t_acc_off_gyr, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
     MPI_Bcast(&bfield_mode, 1, MPI_INT, 0, MPI_COMM_WORLD);
@@ -1099,6 +1120,8 @@ int read_param_file_noMPI(const char *filename) {
         ret += sscanf(line, "eta_Dpp_cap = %lf", &eta_dpp_cap);
         ret += sscanf(line, "eta_cap = %lf", &eta_dpp_cap);
         ret += sscanf(line, "t_acc_direct_gyr = %lf", &t_acc_direct_gyr);
+        ret += sscanf(line, "cre_brems_loss = %d", &cre_brems_loss);
+        ret += sscanf(line, "brems_helium_ratio = %lf", &brems_helium_ratio);
         ret += sscanf(line, "t_off_gyr = %lf", &t_off_gyr);
         ret += sscanf(line, "t_acc_off_gyr = %lf", &t_acc_off_gyr);
         ret += sscanf(line, "tracer_nsub_safety = %lf", &tracer_nsub_safety);
@@ -1226,6 +1249,9 @@ int read_param_file_noMPI(const char *filename) {
         return FAIL;
     }
     if (finalize_ttd_tacc_model_config() != SUCCESS) {
+        return FAIL;
+    }
+    if (finalize_brems_loss_config() != SUCCESS) {
         return FAIL;
     }
     if (finalize_seed_cr_species_config(legacy_seed_cr_species_param_seen) != SUCCESS) {

@@ -14,6 +14,8 @@ typedef struct {
     int ttd_tacc_model;
     double t_acc_direct_gyr;
     double eta_dpp_cap_value;
+    int cre_brems_loss;          /* params cre_brems_loss / brems_helium_ratio */
+    double brems_helium_ratio;
     const double *d_n_gas;
     const double *d_kbt;
     const double *d_b_field;

@@ -698,6 +698,12 @@ static int run_tracer_driver(const TracerFpSelection *selection,
         } else {
             printf("  setup               : eta_dpp_cap = off\n");
         }
+        if (cre_brems_loss) {
+            printf("  setup               : electron brems loss = on (n_He/n_H = %.6g)\n",
+                   brems_helium_ratio);
+        } else {
+            printf("  setup               : electron brems loss = off\n");
+        }
         if (write_output_files) {
             printf("  setup               : write buffer mode = %s\n",
                    tracer_fp_write_buffer_mode_name(write_buffer_mode));

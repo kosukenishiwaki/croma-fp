@@ -350,6 +350,11 @@ void tracer_fp_setup_print(const TracerFpState *state)
     } else {
         printf("  eta_dpp_cap         : off\n");
     }
+    if (cre_brems_loss) {
+        printf("  electron brems loss : on (n_He/n_H = %.6g)\n", brems_helium_ratio);
+    } else {
+        printf("  electron brems loss : off\n");
+    }
     printf("  synch theta bins    : %d\n", tracer_synch_ntheta_pitch);
     if (state->file_output_mode == TRACER_FP_OUTPUT_BUCKET_STATS) {
         printf("  bucketstats top frac: %.6g\n", tracer_bucketstats_top_frac);

@@ -177,6 +177,8 @@ extern double psi;
 extern double mach_limit;
 extern double eta_dpp_cap;
 extern double t_acc_direct_gyr;
+extern int cre_brems_loss;
+extern double brems_helium_ratio;
 extern double t_off_gyr;
 extern double t_acc_off_gyr;
 extern double f_eddy;

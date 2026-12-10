@@ -839,6 +839,17 @@ void prepare_cre_losses_1d(double n_gas,
         cre_loss->radpm1 = synch_coeff * cre_pm1_p2 + rad_ic_m1 + coulomb_m1;
         cre_loss->radpp1 = synch_coeff * cre_pp1_p2 + rad_ic_p1 + coulomb_p1;
     }
+
+    /* Optional electron bremsstrahlung loss (param cre_brems_loss); n_gas is
+     * split into H and He with y = brems_helium_ratio = n_He/n_H. */
+    if (cre_brems_loss) {
+        const double n_h = n_gas / (1.0 + 2.0 * brems_helium_ratio);
+        const double n_he = brems_helium_ratio * n_h;
+        for (j = 0; j < npe; j++)
+            cre_loss->radp[j] += b_Brems_BG70(n_h, n_he, cre->p[j]);
+        cre_loss->radpm1 += b_Brems_BG70(n_h, n_he, cre->pm1);
+        cre_loss->radpp1 += b_Brems_BG70(n_h, n_he, cre->pp1);
+    }
 }
 
 int prepare_ic_cooling_row(double z,

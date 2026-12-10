@@ -549,6 +549,8 @@ static int run_cached_simple(const FpCudaPipelineInput *in,
     coeff_prepare.ttd_tacc_model = ttd_tacc_model;
     coeff_prepare.t_acc_direct_gyr = t_acc_direct_gyr;
     coeff_prepare.eta_dpp_cap_value = eta_dpp_cap;
+    coeff_prepare.cre_brems_loss = cre_brems_loss;
+    coeff_prepare.brems_helium_ratio = brems_helium_ratio;
     coeff_prepare.d_n_gas = scratch.d_n_gas;
     coeff_prepare.d_kbt = scratch.d_kbt;
     coeff_prepare.d_b_field = scratch.d_b_field;
@@ -1295,6 +1297,8 @@ static int run_group_shared_coeff(const FpCudaPipelineInput *inputs,
         coeff_prepare.ttd_tacc_model = ttd_tacc_model;
         coeff_prepare.t_acc_direct_gyr = t_acc_direct_gyr;
         coeff_prepare.eta_dpp_cap_value = eta_dpp_cap;
+        coeff_prepare.cre_brems_loss = cre_brems_loss;
+        coeff_prepare.brems_helium_ratio = brems_helium_ratio;
         coeff_prepare.d_n_gas = scratch->d_n_gas;
         coeff_prepare.d_kbt = scratch->d_kbt;
         coeff_prepare.d_b_field = scratch->d_b_field;
