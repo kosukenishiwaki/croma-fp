@@ -32,7 +32,7 @@ typedef struct {
     double egamma_max;
     const double *d_n_gas;
     const double *d_crp_state;
-    const double *d_crp_dp;
+    const double *d_crp_p;
     const double *d_beta_p;
     const double *d_fga_flat;
     double *d_eps_out;
@@ -45,7 +45,7 @@ typedef struct {
     double enu_max;
     const double *d_n_gas;
     const double *d_crp_state;
-    const double *d_crp_dp;
+    const double *d_crp_p;
     const double *d_beta_p;
     const double *d_fnu_flat;
     double *d_eps_out;

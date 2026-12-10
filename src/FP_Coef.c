@@ -336,7 +336,8 @@ void Secondary_electrons(double *Qe_integral_buff,double n_ISM,double *Inje,CRsp
     for ( j = 0; j < npe; j++){
         Qe_integral_buff[j]=0.0;
         for (jp = np_min_Qe[j]; jp < np ; jp++){
-            Qe_integral_buff[j] += 0.5*(CRp->N_ave[jp-1]*fQe[j][jp-1] + CRp->N_ave[jp]*fQe[j][jp])*CRp->dp[jp];
+            const double delta_p = CRp->p[jp] - CRp->p[jp-1];
+            Qe_integral_buff[j] += 0.5*(CRp->N_ave[jp-1]*fQe[j][jp-1] + CRp->N_ave[jp]*fQe[j][jp])*delta_p;
         }
         Inje[j] = Qe_integral_buff[j]*Gyr*n_ISM+Qepri[j];
     }
