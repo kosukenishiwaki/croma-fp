@@ -1486,11 +1486,15 @@ void prepare_secondary_kernel_flat(const CRspectrum *crp,
 
             if (jp0 < np) {
                 if (jp == jp0 - 1) {
-                    weight = 0.5 * val * crp->dp[jp0];
+                    const double delta_p = crp->p[jp0] - crp->p[jp0 - 1];
+                    weight = 0.5 * val * delta_p;
                 } else if (jp >= jp0 && jp < np - 1) {
-                    weight = 0.5 * val * (crp->dp[jp] + crp->dp[jp + 1]);
+                    const double delta_p_left = crp->p[jp] - crp->p[jp - 1];
+                    const double delta_p_right = crp->p[jp + 1] - crp->p[jp];
+                    weight = 0.5 * val * (delta_p_left + delta_p_right);
                 } else if (jp == np - 1 && jp >= jp0) {
-                    weight = 0.5 * val * crp->dp[jp];
+                    const double delta_p = crp->p[jp] - crp->p[jp - 1];
+                    weight = 0.5 * val * delta_p;
                 }
             }
 
@@ -2190,8 +2194,8 @@ int prepare_gamma_emission_cell_major(const FpGammaEmissionBatchInput *in,
         for (icell = 0; icell < in->ncell; icell++) {
             const double *crp_local = in->crp_batch + (size_t)icell * (size_t)np;
             eps_gamma_batch[(size_t)icell * (size_t)in->nbins + (size_t)ng] =
-                eg * Q_one(np, (double *)fga_row, (double *)crp_local,
-                           (double *)in->beta_p, (double *)crp_grid->dp) *
+                eg * Q_one_p(np, fga_row, crp_local,
+                             in->beta_p, crp_grid->p) *
                 in->n_gas[icell];
         }
     }
@@ -2233,8 +2237,8 @@ int prepare_neutrino_emission_cell_major(const FpNeutrinoEmissionBatchInput *in,
         for (icell = 0; icell < in->ncell; icell++) {
             const double *crp_local = in->crp_batch + (size_t)icell * (size_t)np;
             eps_nu_batch[(size_t)icell * (size_t)in->nbins + (size_t)nnu] =
-                enu * Q_one(np, (double *)fnu_row, (double *)crp_local,
-                            (double *)in->beta_p, (double *)crp_grid->dp) *
+                enu * Q_one_p(np, fnu_row, crp_local,
+                              in->beta_p, crp_grid->p) *
                 in->n_gas[icell];
         }
     }

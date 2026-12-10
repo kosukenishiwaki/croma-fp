@@ -388,7 +388,7 @@ __global__ void prepare_gamma_emission_cell_major_kernel(int ncell,
                                                          int nbins,
                                                          const double *n_gas,
                                                          const double *crp_cell_major,
-                                                         const double *crp_dp,
+                                                         const double *crp_p,
                                                          const double *beta_p,
                                                          const double *fga_flat,
                                                          double egamma_min,
@@ -415,7 +415,7 @@ __global__ void prepare_gamma_emission_cell_major_kernel(int ncell,
         const double curr = beta_p[jp] *
             crp_cell_major[(size_t)icell * (size_t)np + (size_t)jp] *
             fga_flat[(size_t)ibin * (size_t)np + (size_t)jp];
-        integral += (prev + curr) * crp_dp[jp];
+        integral += (prev + curr) * (crp_p[jp] - crp_p[jp - 1]);
         prev = curr;
     }
 
@@ -427,7 +427,7 @@ __global__ void prepare_neutrino_emission_cell_major_kernel(int ncell,
                                                             int nbins,
                                                             const double *n_gas,
                                                             const double *crp_cell_major,
-                                                            const double *crp_dp,
+                                                            const double *crp_p,
                                                             const double *beta_p,
                                                             const double *fnu_flat,
                                                             double enu_min,
@@ -454,7 +454,7 @@ __global__ void prepare_neutrino_emission_cell_major_kernel(int ncell,
         const double curr = beta_p[jp] *
             crp_cell_major[(size_t)icell * (size_t)np + (size_t)jp] *
             fnu_flat[(size_t)ibin * (size_t)np + (size_t)jp];
-        integral += (prev + curr) * crp_dp[jp];
+        integral += (prev + curr) * (crp_p[jp] - crp_p[jp - 1]);
         prev = curr;
     }
 
@@ -517,7 +517,7 @@ int fp_cuda_emit_gamma_device(const FpCudaGammaDeviceInput *in,
     if (elapsed_ms != nullptr) *elapsed_ms = 0.0;
     if (in == nullptr || in->ncell <= 0 || in->nbins <= 0 ||
         in->d_n_gas == nullptr || in->d_crp_state == nullptr ||
-        in->d_crp_dp == nullptr || in->d_beta_p == nullptr ||
+        in->d_crp_p == nullptr || in->d_beta_p == nullptr ||
         in->d_fga_flat == nullptr || in->d_eps_out == nullptr) {
         return -1;
     }
@@ -532,7 +532,7 @@ int fp_cuda_emit_gamma_device(const FpCudaGammaDeviceInput *in,
     }
     prepare_gamma_emission_cell_major_kernel<<<blocks, threads>>>(
         in->ncell, in->nbins,
-        in->d_n_gas, in->d_crp_state, in->d_crp_dp,
+        in->d_n_gas, in->d_crp_state, in->d_crp_p,
         in->d_beta_p, in->d_fga_flat,
         in->egamma_min, d_egamma, in->d_eps_out);
     cuda_check(cudaGetLastError(), "launch prepare_gamma_emission_cell_major_kernel");
@@ -557,7 +557,7 @@ int fp_cuda_emit_neutrino_device(const FpCudaNeutrinoDeviceInput *in,
     if (elapsed_ms != nullptr) *elapsed_ms = 0.0;
     if (in == nullptr || in->ncell <= 0 || in->nbins <= 0 ||
         in->d_n_gas == nullptr || in->d_crp_state == nullptr ||
-        in->d_crp_dp == nullptr || in->d_beta_p == nullptr ||
+        in->d_crp_p == nullptr || in->d_beta_p == nullptr ||
         in->d_fnu_flat == nullptr || in->d_eps_out == nullptr) {
         return -1;
     }
@@ -572,7 +572,7 @@ int fp_cuda_emit_neutrino_device(const FpCudaNeutrinoDeviceInput *in,
     }
     prepare_neutrino_emission_cell_major_kernel<<<blocks, threads>>>(
         in->ncell, in->nbins,
-        in->d_n_gas, in->d_crp_state, in->d_crp_dp,
+        in->d_n_gas, in->d_crp_state, in->d_crp_p,
         in->d_beta_p, in->d_fnu_flat,
         in->enu_min, d_enu, in->d_eps_out);
     cuda_check(cudaGetLastError(), "launch prepare_neutrino_emission_cell_major_kernel");
@@ -661,7 +661,7 @@ extern "C" int prepare_gamma_emission_cuda_batch(const FpGammaEmissionBatchInput
                                                  double *eps_gamma_out,
                                                  double *elapsed_ms)
 {
-    double *d_n_gas = nullptr, *d_crp_state = nullptr, *d_crp_dp = nullptr;
+    double *d_n_gas = nullptr, *d_crp_state = nullptr, *d_crp_p = nullptr;
     double *d_beta_p = nullptr, *d_fga_flat = nullptr, *d_eps = nullptr;
 
     auto malloc_copy = [](double **dst, const double *src, size_t nbyte, const char *what) {
@@ -681,7 +681,7 @@ extern "C" int prepare_gamma_emission_cuda_batch(const FpGammaEmissionBatchInput
 
     malloc_copy(&d_n_gas, in->n_gas, (size_t)in->ncell * sizeof(double), "copy gamma n_gas");
     malloc_copy(&d_crp_state, in->crp_batch, (size_t)in->ncell * (size_t)np * sizeof(double), "copy gamma crp_batch");
-    malloc_copy(&d_crp_dp, crp_grid->dp, (size_t)np * sizeof(double), "copy gamma crp_dp");
+    malloc_copy(&d_crp_p, crp_grid->p, (size_t)np * sizeof(double), "copy gamma crp_p");
     malloc_copy(&d_beta_p, in->beta_p, (size_t)np * sizeof(double), "copy gamma beta_p");
     malloc_copy(&d_fga_flat, in->fga_flat, (size_t)in->nbins * (size_t)np * sizeof(double), "copy gamma fga_flat");
     cuda_check(cudaMalloc(&d_eps, eps_size * sizeof(double)), "alloc gamma eps");
@@ -695,7 +695,7 @@ extern "C" int prepare_gamma_emission_cuda_batch(const FpGammaEmissionBatchInput
         device_in.egamma_max = in->egamma_max;
         device_in.d_n_gas = d_n_gas;
         device_in.d_crp_state = d_crp_state;
-        device_in.d_crp_dp = d_crp_dp;
+        device_in.d_crp_p = d_crp_p;
         device_in.d_beta_p = d_beta_p;
         device_in.d_fga_flat = d_fga_flat;
         device_in.d_eps_out = d_eps;
@@ -705,7 +705,7 @@ extern "C" int prepare_gamma_emission_cuda_batch(const FpGammaEmissionBatchInput
     cuda_check(cudaMemcpy(eps_gamma_out, d_eps, eps_size * sizeof(double), cudaMemcpyDeviceToHost), "copy gamma eps");
     cudaFree(d_n_gas);
     cudaFree(d_crp_state);
-    cudaFree(d_crp_dp);
+    cudaFree(d_crp_p);
     cudaFree(d_beta_p);
     cudaFree(d_fga_flat);
     cudaFree(d_eps);
@@ -721,7 +721,7 @@ extern "C" int prepare_neutrino_emission_cuda_batch(const FpNeutrinoEmissionBatc
                                                     double *eps_nu_out,
                                                     double *elapsed_ms)
 {
-    double *d_n_gas = nullptr, *d_crp_state = nullptr, *d_crp_dp = nullptr;
+    double *d_n_gas = nullptr, *d_crp_state = nullptr, *d_crp_p = nullptr;
     double *d_beta_p = nullptr, *d_fnu_flat = nullptr, *d_eps = nullptr;
 
     auto malloc_copy = [](double **dst, const double *src, size_t nbyte, const char *what) {
@@ -741,7 +741,7 @@ extern "C" int prepare_neutrino_emission_cuda_batch(const FpNeutrinoEmissionBatc
 
     malloc_copy(&d_n_gas, in->n_gas, (size_t)in->ncell * sizeof(double), "copy neutrino n_gas");
     malloc_copy(&d_crp_state, in->crp_batch, (size_t)in->ncell * (size_t)np * sizeof(double), "copy neutrino crp_batch");
-    malloc_copy(&d_crp_dp, crp_grid->dp, (size_t)np * sizeof(double), "copy neutrino crp_dp");
+    malloc_copy(&d_crp_p, crp_grid->p, (size_t)np * sizeof(double), "copy neutrino crp_p");
     malloc_copy(&d_beta_p, in->beta_p, (size_t)np * sizeof(double), "copy neutrino beta_p");
     malloc_copy(&d_fnu_flat, in->fnu_flat, (size_t)in->nbins * (size_t)np * sizeof(double), "copy neutrino fnu_flat");
     cuda_check(cudaMalloc(&d_eps, eps_size * sizeof(double)), "alloc neutrino eps");
@@ -755,7 +755,7 @@ extern "C" int prepare_neutrino_emission_cuda_batch(const FpNeutrinoEmissionBatc
         device_in.enu_max = in->enu_max;
         device_in.d_n_gas = d_n_gas;
         device_in.d_crp_state = d_crp_state;
-        device_in.d_crp_dp = d_crp_dp;
+        device_in.d_crp_p = d_crp_p;
         device_in.d_beta_p = d_beta_p;
         device_in.d_fnu_flat = d_fnu_flat;
         device_in.d_eps_out = d_eps;
@@ -765,7 +765,7 @@ extern "C" int prepare_neutrino_emission_cuda_batch(const FpNeutrinoEmissionBatc
     cuda_check(cudaMemcpy(eps_nu_out, d_eps, eps_size * sizeof(double), cudaMemcpyDeviceToHost), "copy neutrino eps");
     cudaFree(d_n_gas);
     cudaFree(d_crp_state);
-    cudaFree(d_crp_dp);
+    cudaFree(d_crp_p);
     cudaFree(d_beta_p);
     cudaFree(d_fnu_flat);
     cudaFree(d_eps);

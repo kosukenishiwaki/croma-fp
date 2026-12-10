@@ -18,8 +18,9 @@ extern "C" {
  *   jp = proton   momentum-bin index [0, np)
  *
  * np_min_qe[je] stores the first proton-bin index with a nonzero weight.
- * The weights include the trapezoidal proton-bin widths, so source assembly is
- * a dot product over CRp[jp] * fqe_flat[je, jp].
+ * The weights use the adjacent-node intervals p[jp] - p[jp - 1] required by
+ * the trapezoidal rule. They include those intervals, so source assembly is a
+ * dot product over CRp[jp] * fqe_flat[je, jp].
  */
 void prepare_secondary_kernel_flat(const CRspectrum *crp,
                                            const CRspectrum *cre,
