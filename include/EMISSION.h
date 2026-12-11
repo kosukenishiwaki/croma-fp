@@ -7,6 +7,7 @@ double P_Brems(double n_proton,double E_gamma,double E_e);
 double sigma_Brems(double E_gamma,double E_e);
 double sigma_Brems_Haung97(double E_gamma,double E_e);
 double Q_one(int N_energy,double *f,double *Np,double *bp,double *dp);
+double Q_one_p(int N_energy,const double *f,const double *Np,const double *bp,const double *p);
 void read_emissivity_core(char *strpass, char *stremiss,int N_trc_core, int mpi_rank, double ***epsilon);
 void output_emissivity_core(char *strpass, char *stremiss,int N_trc_core, int size_per_tracer,int mpi_rank, double **epsilon);
 void outputgamma(double Eg_min,double Eg_max,double *betap,CRspectrum *CRp,double **f,double nism,double *N,double z,double *epsgamma);

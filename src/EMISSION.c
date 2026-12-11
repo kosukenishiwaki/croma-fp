@@ -113,7 +113,7 @@ void outputgamma(double Eg_min,double Eg_max,double *betap,CRspectrum *CRp,doubl
 
         a += dEgamma;
         Eg = pow(10.0,a);
-        epsgamma[k] = Eg*Q_one(np,f[k],Np,betap,CRp->dp)*nism;
+        epsgamma[k] = Eg*Q_one_p(np,f[k],Np,betap,CRp->p)*nism;
     }
 }
 
@@ -302,6 +302,21 @@ double Q_one(int N_energy,double *f,double *Np,double *bp,double *dp){
     {
         fn=bp[i]*Np[i]*f[i];
         Integral+=(fpre+fn)*dp[i];
+        fpre=fn;
+    }
+    return Integral*0.5;
+}
+
+double Q_one_p(int N_energy,const double *f,const double *Np,const double *bp,const double *p){
+    double Integral=0.0,fn,fpre;
+    int i;
+    if (N_energy < 2 || f == NULL || Np == NULL || bp == NULL || p == NULL) return 0.0;
+    fpre=bp[0]*Np[0]*f[0];
+    for ( i = 1; i < N_energy; i++)
+    {
+        const double delta_p = p[i]-p[i-1];
+        fn=bp[i]*Np[i]*f[i];
+        Integral+=(fpre+fn)*delta_p;
         fpre=fn;
     }
     return Integral*0.5;
