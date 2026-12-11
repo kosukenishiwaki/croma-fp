@@ -283,3 +283,5 @@ More advanced execution modes, including MPI job splitting and diagnostic runs, 
 Kosuke Nishiwaki, INAF-IRA
 
 
+## Acknowledgements
+We thank Daniele Pinelli for developing an OpenMP version of the solver for CPUs and for GPU offloading (including the PCR tridiagonal solver) and validating it against the CUDA implementation on Leonardo.
